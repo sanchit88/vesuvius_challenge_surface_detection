@@ -1,0 +1,80 @@
+import pytorch_lightning as pl
+import torch
+from model import UNet3D
+
+
+class LitUNet3D(pl.LightningModule):
+    def __init__(
+        self,
+        in_channels: int = 1,
+        num_classes: int = 1,
+        deep_supervision: bool = True,
+        learning_rate: float = 3e-4,
+        weight_decay: float = 1e-5,
+    ):
+        super().__init__()
+        self.save_hyperparameters()
+        self.model = UNet3D(
+            in_channels=in_channels,
+            num_classes=num_classes,
+            deep_supervision=deep_supervision,
+        )
+        self.learning_rate = learning_rate
+        self.weight_decay = weight_decay
+        # running sums, reset at the end of every epoch
+        self.train_losses = []
+        self.val_losses = []
+
+    def forward(self, x):
+        return self.model(x)
+
+    def training_step(self, batch, batch_idx):
+        x, y = batch
+        logits = self(x)
+        loss = torch.nn.functional.cross_entropy(logits, y)
+        self.train_losses.append(loss.detach())
+        self.log("train_loss", loss, prog_bar=True, batch_size=x.shape[0])
+        return loss
+
+    def on_train_epoch_end(self):
+        epoch_loss = torch.stack(self.train_losses).mean()
+        self.log("train/loss", epoch_loss, prog_bar=True)
+        self.train_losses.clear()
+
+    def validation_step(self, batch, batch_idx):
+        image, mask = batch
+        logits = self(image)  # eval mode -> full-res logits only
+        loss = self.loss_fn(logits, mask)
+
+        self.val_losses.append(loss.detach())
+        inter, pred_sum, target_sum = dice_stats(logits, mask)
+        self.val_dice_sums += torch.stack([inter, pred_sum, target_sum]).cpu()
+        return loss
+
+    def on_validation_epoch_end(self):
+        if not self.val_losses:
+            return
+        inter, pred_sum, target_sum = self.val_dice_sums
+        dice = (
+            (2 * inter / (pred_sum + target_sum))
+            if (pred_sum + target_sum) > 0
+            else torch.tensor(1.0)
+        )
+
+        self.log("val/loss", torch.stack(self.val_losses).mean(), prog_bar=True)
+        self.log("val/dice", dice, prog_bar=True)
+
+        self.val_losses.clear()
+        self.val_dice_sums.zero_()
+
+    def configure_optimizers(self):
+        optimizer = torch.optim.AdamW(
+            self.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay
+        )
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=self.trainer.max_epochs, eta_min=1e-6
+        )
+        return {
+            "optimizer": optimizer,
+            "lr_scheduler": {"scheduler": scheduler, "interval": "epoch"},
+        }

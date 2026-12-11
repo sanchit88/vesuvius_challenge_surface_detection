@@ -5,7 +5,9 @@ import os
 # (or export PYTORCH_ENABLE_MPS_FALLBACK=1 in your shell).
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
+import numpy as np
 import torch
+from PIL import Image, ImageSequence
 
 
 def get_device():
@@ -15,3 +17,18 @@ def get_device():
     if torch.backends.mps.is_available():
         return torch.device("mps")
     return torch.device("cpu")
+
+
+def load_volume(path) -> np.ndarray:
+    """
+    Load a volume from a file.
+
+    Args:
+        path (str): Path to the file.
+    """
+
+    with Image.open(path) as img:
+        volume = np.stack(
+            [np.asarray(page) for page in ImageSequence.Iterator(img)], axis=0
+        )
+    return volume
