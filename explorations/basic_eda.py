@@ -113,6 +113,9 @@ def main():
     )
     print("usable volumes:", len(filt_df_train))  # should be 786
     print(filt_df_train["scroll_id"].value_counts())  # check text file.
+    # Since to avoid data leakage, I will use following validation strategy:
+    # use scroll_id 34117, 35360, 26010 (675 volumes) for training and 26002, 44430, 53997 (111 volumes) for validation.
+    # 85.87 % of the data will be used for training and 14.12 % for validation.
 
 
 if __name__ == "__main__":
