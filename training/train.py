@@ -89,13 +89,19 @@ def main():
         help="Checkpoint directory for saving model checkpoints.",
     )
     parser.add_argument(
-        "--batch_size",
-        type=int,
-        default=1,
-        help="Batch size for training and validation.",
+        "--project_name",
+        type=str,
+        default="vesuvius-challenge-surface-detection",
+        help="Name of the project for logging purposes.",
     )
     parser.add_argument(
-        "--max_epochs", type=int, default=100, help="Maximum number of epochs to train."
+        "--batch_size",
+        type=int,
+        default=4,
+        help="Batch size for training.",
+    )
+    parser.add_argument(
+        "--max_epochs", type=int, default=300, help="Maximum number of epochs to train."
     )
     parser.add_argument(
         "--learning_rate",
@@ -122,6 +128,25 @@ def main():
         default=8,
         help="Number of samples per volume for training.",
     )
+    parser.add_argument(
+        "--patience",
+        type=int,
+        default=10,
+        help="Number of epochs to wait for improvement before early stopping.",
+    )
+    parser.add_argument(
+        "--num_workers",
+        type=int,
+        default=12,
+        help="Number of workers for data loading.",
+    )
+    parser.add_argument(
+        "--deep_supervision",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Deep supervision on the 1/2, 1/4, 1/8 decoder outputs "
+        "(on by default; turn off with --no-deep_supervision).",
+    )
     args = parser.parse_args()
 
     # TODO: make seed configurable via command line argument
@@ -146,6 +171,7 @@ def main():
         dirpath=args.ckpt_dir,
         filename="best-epoch{epoch:03d}-val_loss{val/loss:.4f}",
         monitor="val/loss",
+        auto_insert_metric_name=False,
         mode="min",
         save_top_k=1,
         save_last=False,
@@ -175,7 +201,7 @@ def main():
         precision=precision,
         callbacks=[checkpoint, early_stopping],
         min_epochs=2,
-        max_epochs=args.epochs,
+        max_epochs=args.max_epochs,
         default_root_dir=args.ckpt_dir,
     )
 
@@ -183,8 +209,8 @@ def main():
     model = LitUNet3D(
         in_channels=1,
         num_classes=1,
-        learning_rate=args.lr,
-        deep_supervision=not args.no_deep_supervision,
+        learning_rate=args.learning_rate,
+        deep_supervision=args.deep_supervision,
         weight_decay=args.weight_decay,
     )
 

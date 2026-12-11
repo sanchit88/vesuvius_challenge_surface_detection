@@ -40,7 +40,7 @@ class UNet3D(nn.Module):
     def __init__(
         self,
         in_channels: int = 1,
-        num_classes: int = 2,
+        num_classes: int = 1,
         deep_supervision: bool = True,
     ):
 

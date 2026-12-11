@@ -1,5 +1,6 @@
 import pytorch_lightning as pl
 import torch
+from losses import DeepSupervisionLoss, DiceBCELoss, dice_stats
 from model import UNet3D
 
 
@@ -25,24 +26,29 @@ class LitUNet3D(pl.LightningModule):
         self.train_losses = []
         self.val_losses = []
 
+        # initialize the loss function
+        self.loss_fn = (
+            DeepSupervisionLoss(DiceBCELoss()) if deep_supervision else DiceBCELoss()
+        )
+
     def forward(self, x):
         return self.model(x)
 
     def training_step(self, batch, batch_idx):
-        x, y = batch
+        x, y = batch["image"], batch["mask"]  # (BS, 1, D, H, W), labels(0,1,2)
         logits = self(x)
-        loss = torch.nn.functional.cross_entropy(logits, y)
+        loss = self.loss_fn(logits, y)
         self.train_losses.append(loss.detach())
-        self.log("train_loss", loss, prog_bar=True, batch_size=x.shape[0])
+        self.log("train/loss_step", loss, prog_bar=True, batch_size=x.shape[0])
         return loss
 
     def on_train_epoch_end(self):
         epoch_loss = torch.stack(self.train_losses).mean()
-        self.log("train/loss", epoch_loss, prog_bar=True)
+        self.log("train/loss_epoch", epoch_loss, prog_bar=True)
         self.train_losses.clear()
 
     def validation_step(self, batch, batch_idx):
-        image, mask = batch
+        image, mask = batch["image"], batch["mask"]
         logits = self(image)  # eval mode -> full-res logits only
         loss = self.loss_fn(logits, mask)
 
