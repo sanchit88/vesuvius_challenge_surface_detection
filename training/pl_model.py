@@ -71,6 +71,7 @@ class LitUNet3D(pl.LightningModule):
         optimizer = torch.optim.AdamW(
             self.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay
         )
+        # TODO: consider using ReduceLROnPlateau instead of CosineAnnealingLR
         scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
             optimizer, T_max=self.trainer.max_epochs, eta_min=1e-6
         )
