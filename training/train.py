@@ -11,7 +11,6 @@ from dataset import VesuviusDataset
 from pl_model import LitUNet3D
 from pytorch_lightning.callbacks import EarlyStopping, ModelCheckpoint
 from torch.utils.data import DataLoader
-from transformers import logger
 
 
 def build_loaders(args):
@@ -84,6 +83,12 @@ def main():
         help="Path to the validation masks directory.",
     )
     parser.add_argument(
+        "--ckpt_dir",
+        type=str,
+        default="./trained_checkpoints",
+        help="Checkpoint directory for saving model checkpoints.",
+    )
+    parser.add_argument(
         "--batch_size",
         type=int,
         default=1,
@@ -125,11 +130,21 @@ def main():
     # Create data loaders for training and validation
     train_loader, val_loader = build_loaders(args)
 
+    # Setup WandbLogger
+    logger = pl.loggers.WandbLogger(
+        project=args.project_name,
+        name=None,
+        save_dir=args.ckpt_dir,
+        offline=(
+            "WANDB_MODE" in os.environ and os.environ["WANDB_MODE"] == "dryrun"
+        ),  # may be to False?
+        log_model=False,  # log model checkpoints to wandb
+    )
+
     # keep only the single best model (lowest validation loss) on disk
     checkpoint = ModelCheckpoint(
         dirpath=args.ckpt_dir,
         filename="best-epoch{epoch:03d}-val_loss{val/loss:.4f}",
-        auto_insert_metric_name=False,
         monitor="val/loss",
         mode="min",
         save_top_k=1,
@@ -141,7 +156,6 @@ def main():
         monitor="val/loss",
         mode="min",
         patience=args.patience,
-        min_delta=args.min_delta,
         verbose=True,
     )
 
@@ -155,14 +169,14 @@ def main():
         precision = "32"
 
     trainer = pl.Trainer(
-        max_epochs=args.epochs,
         logger=logger,
         accelerator="auto",
         devices=1,
         precision=precision,
         callbacks=[checkpoint, early_stopping],
-        check_val_every_n_epoch=args.val_every,
-        log_every_n_steps=10,
+        min_epochs=2,
+        max_epochs=args.epochs,
+        default_root_dir=args.ckpt_dir,
     )
 
     # Initialize the model
@@ -181,6 +195,7 @@ def main():
     print(
         f"best checkpoint: {checkpoint.best_model_path} (val/loss {checkpoint.best_model_score:.4f})"
     )
+    print("Run finished.")
 
 
 if __name__ == "__main__":
