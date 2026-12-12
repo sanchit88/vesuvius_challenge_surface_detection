@@ -2,6 +2,7 @@ import pytorch_lightning as pl
 import torch
 from losses import DeepSupervisionLoss, DiceBCELoss, dice_stats
 from model import UNet3D
+from monai.inferers import sliding_window_inference
 
 
 class LitUNet3D(pl.LightningModule):
@@ -12,6 +13,8 @@ class LitUNet3D(pl.LightningModule):
         deep_supervision: bool = True,
         learning_rate: float = 3e-4,
         weight_decay: float = 1e-5,
+        patch_size: tuple[int, int, int] = (128, 192, 192),
+        sw_batch_size: int = 1,
     ):
         super().__init__()
         self.save_hyperparameters()
@@ -48,8 +51,20 @@ class LitUNet3D(pl.LightningModule):
         self.train_losses.clear()
 
     def validation_step(self, batch, batch_idx):
-        image, mask = batch["image"], batch["mask"]
-        logits = self(image)  # eval mode -> full-res logits only
+        image, mask = batch["image"], batch["mask"]  # (1, 1, D, H, W), labels(0,1,2)
+
+        # use sliding window inference for whole image prediction (batch size = 1, so no need to split into smaller batches)
+        logits = sliding_window_inference(
+            inputs=image,
+            roi_size=self.patch_size,  # e.g. (128, 192, 192)
+            sw_batch_size=self.hparams.sw_batch_size,
+            predictor=self.model,  # eval mode -> returns one full-res tensor
+            overlap=self.hparams.sw_overlap,  # MONAI default is 0.25; 0.5 is the nnU-Net choice
+            mode="gaussian",  # default is "constant" (plain average)
+            sigma_scale=0.125,  # 1/8 of the patch size, as nnU-Net
+            padding_mode="constant",
+            cval=0.0,  # pad value; 0 = mean after your z-score normalisation
+        ).float()
         loss = self.loss_fn(logits, mask)
 
         self.val_losses.append(loss.detach())

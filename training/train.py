@@ -206,12 +206,18 @@ def main():
     )
 
     # Initialize the model
+    patch_size = (
+        (args.patch_size,) * 3
+        if isinstance(args.patch_size, int)
+        else tuple(args.patch_size)
+    )
     model = LitUNet3D(
         in_channels=1,
         num_classes=1,
         learning_rate=args.learning_rate,
         deep_supervision=args.deep_supervision,
         weight_decay=args.weight_decay,
+        patch_size=patch_size,
     )
 
     trainer.fit(model, train_loader, val_loader)
