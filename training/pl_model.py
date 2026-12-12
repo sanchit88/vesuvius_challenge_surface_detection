@@ -77,11 +77,16 @@ class LitUNet3D(pl.LightningModule):
         optimizer = torch.optim.AdamW(
             self.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay
         )
-        # TODO: consider using ReduceLROnPlateau instead of CosineAnnealingLR
-        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
-            optimizer, T_max=self.trainer.max_epochs, eta_min=1e-6
+        # halve the LR when val/loss hasn't improved for 5 validation runs in a row
+        scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+            optimizer, mode="min", factor=0.5, patience=5, min_lr=1e-6
         )
         return {
             "optimizer": optimizer,
-            "lr_scheduler": {"scheduler": scheduler, "interval": "epoch"},
+            "lr_scheduler": {
+                "scheduler": scheduler,
+                "monitor": "val/loss",  # metric the scheduler watches (logged in on_validation_epoch_end)
+                "interval": "epoch",
+                "frequency": 1,  # keep equal to check_val_every_n_epoch if you change that
+            },
         }
