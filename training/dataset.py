@@ -129,7 +129,7 @@ if __name__ == "__main__":
         image_dir="/Users/sanchit/Documents/Projects/datasets/vesuvius-challenge-surface-detection/model_training_data/train/images",
         mask_dir="/Users/sanchit/Documents/Projects/datasets/vesuvius-challenge-surface-detection/model_training_data/train/masks",
         mode="train",
-        patch_size=(128, 192, 192),
+        patch_size=(192, 192, 192),
         samples_per_volume=8,
     )
     val_ds = VesuviusDataset(

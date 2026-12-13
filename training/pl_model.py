@@ -37,6 +37,7 @@ class LitUNet3D(pl.LightningModule):
         self.patch_size = patch_size
         self.sw_batch_size = sw_batch_size
         self.sw_overlap = sw_overlap
+        self.val_dice_sums = torch.zeros(3)
 
     def forward(self, x):
         return self.model(x)
@@ -60,7 +61,7 @@ class LitUNet3D(pl.LightningModule):
         # use sliding window inference for whole image prediction (batch size = 1, so no need to split into smaller batches)
         logits = sliding_window_inference(
             inputs=image,
-            roi_size=self.patch_size,  # e.g. (128, 192, 192)
+            roi_size=self.patch_size,  # e.g. (192, 192, 192)
             sw_batch_size=self.sw_batch_size,
             predictor=self.model,  # eval mode -> returns one full-res tensor
             overlap=self.sw_overlap,  # MONAI default is 0.25; 0.5 is the nnU-Net choice
