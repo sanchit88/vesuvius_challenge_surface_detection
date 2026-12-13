@@ -119,7 +119,7 @@ def main():
         "--patch_size",
         type=int,
         nargs=3,
-        default=(128, 192, 192),
+        default=(192, 192, 192),
         help="Patch size for training.",
     )
     parser.add_argument(
@@ -146,6 +146,18 @@ def main():
         default=True,
         help="Deep supervision on the 1/2, 1/4, 1/8 decoder outputs "
         "(on by default; turn off with --no-deep_supervision).",
+    )
+    parser.add_argument(
+        "--sw_batch_size",
+        type=int,
+        default=1,
+        help="Batch size for sliding window inference.",
+    )
+    parser.add_argument(
+        "--sw_overlap",
+        type=float,
+        default=0.5,
+        help="Overlap for sliding window inference.",
     )
     args = parser.parse_args()
 
@@ -205,12 +217,13 @@ def main():
         default_root_dir=args.ckpt_dir,
     )
 
-    # Initialize the model
     patch_size = (
         (args.patch_size,) * 3
         if isinstance(args.patch_size, int)
         else tuple(args.patch_size)
     )
+
+    # Initialize the model
     model = LitUNet3D(
         in_channels=1,
         num_classes=1,
@@ -218,6 +231,8 @@ def main():
         deep_supervision=args.deep_supervision,
         weight_decay=args.weight_decay,
         patch_size=patch_size,
+        sw_batch_size=args.sw_batch_size,  # sliding window inference batch size (1 is fine for validation)
+        sw_overlap=args.sw_overlap,  # sliding window inference overlap (0.5 is fine for validation)
     )
 
     trainer.fit(model, train_loader, val_loader)

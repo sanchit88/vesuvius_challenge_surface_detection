@@ -13,8 +13,9 @@ class LitUNet3D(pl.LightningModule):
         deep_supervision: bool = True,
         learning_rate: float = 3e-4,
         weight_decay: float = 1e-5,
-        patch_size: tuple[int, int, int] = (128, 192, 192),
+        patch_size: tuple[int, int, int] = (192, 192, 192),
         sw_batch_size: int = 1,
+        sw_overlap: float = 0.5,
     ):
         super().__init__()
         self.save_hyperparameters()
@@ -33,6 +34,9 @@ class LitUNet3D(pl.LightningModule):
         self.loss_fn = (
             DeepSupervisionLoss(DiceBCELoss()) if deep_supervision else DiceBCELoss()
         )
+        self.patch_size = patch_size
+        self.sw_batch_size = sw_batch_size
+        self.sw_overlap = sw_overlap
 
     def forward(self, x):
         return self.model(x)
@@ -57,9 +61,9 @@ class LitUNet3D(pl.LightningModule):
         logits = sliding_window_inference(
             inputs=image,
             roi_size=self.patch_size,  # e.g. (128, 192, 192)
-            sw_batch_size=self.hparams.sw_batch_size,
+            sw_batch_size=self.sw_batch_size,
             predictor=self.model,  # eval mode -> returns one full-res tensor
-            overlap=self.hparams.sw_overlap,  # MONAI default is 0.25; 0.5 is the nnU-Net choice
+            overlap=self.sw_overlap,  # MONAI default is 0.25; 0.5 is the nnU-Net choice
             mode="gaussian",  # default is "constant" (plain average)
             sigma_scale=0.125,  # 1/8 of the patch size, as nnU-Net
             padding_mode="constant",
