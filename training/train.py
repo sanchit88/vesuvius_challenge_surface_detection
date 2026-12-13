@@ -1,7 +1,7 @@
 import argparse
 import os
 
-import datetime
+from datetime import datetime
 
 os.environ.setdefault(
     "PYTORCH_ENABLE_MPS_FALLBACK", "1"
