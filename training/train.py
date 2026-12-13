@@ -1,6 +1,8 @@
 import argparse
 import os
 
+import datetime
+
 os.environ.setdefault(
     "PYTORCH_ENABLE_MPS_FALLBACK", "1"
 )  # must be set before importing torch
@@ -178,10 +180,13 @@ def main():
         log_model=False,  # log model checkpoints to wandb
     )
 
+    # run start time, e.g. 20261213-1850 (no ":" so it's a safe filename)
+    run_time = datetime.now().strftime("%Y%m%d-%H%M")
+
     # keep only the single best model (lowest validation loss) on disk
     checkpoint = ModelCheckpoint(
         dirpath=args.ckpt_dir,
-        filename="best-epoch{epoch:03d}-val_loss{val/loss:.4f}",
+        filename=f"best-{run_time}-epoch{{epoch:03d}}-val_loss{{val/loss:.4f}}",
         monitor="val/loss",
         auto_insert_metric_name=False,
         mode="min",
