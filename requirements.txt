@@ -5,3 +5,5 @@ pillow==13.0.0
 pytorch-lightning==2.6.6
 torch==2.15.0
 wandb==0.31.3
+tifffile==2026.3.3
+imagecodecs==2026.3.6
