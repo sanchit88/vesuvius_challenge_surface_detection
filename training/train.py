@@ -8,10 +8,11 @@ os.environ.setdefault(
 
 import pytorch_lightning as pl
 import torch
-from dataset import VesuviusDataset
 from pl_model import LitUNet3D
 from pytorch_lightning.callbacks import EarlyStopping, ModelCheckpoint
 from torch.utils.data import DataLoader
+
+from vesuvius.dataset import VesuviusDataset
 
 
 def build_loaders(args):
