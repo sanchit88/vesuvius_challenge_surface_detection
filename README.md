@@ -39,7 +39,7 @@ Use the same Python version as your Mac env (3.11)
   --val_images   $DATA/val/images   --val_masks   $DATA/val/masks \
   --project_name vesuvius-challenge-surface-detection \
   --patch_size 192 192 192 --batch_size 6 \
-  --samples_per_volume 8 --max_epochs 300 --patience 10 \
+  --samples_per_volume 8 --max_epochs 400 --patience 35 \
   --sw_batch_size 4 --sw_overlap 0.5 \
   --num_workers 12 \
   --ckpt_dir ./checkpoints 
