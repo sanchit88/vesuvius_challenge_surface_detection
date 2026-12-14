@@ -8,6 +8,7 @@ os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 import sys
 from pathlib import Path
 
+import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root
@@ -15,18 +16,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root
 from monai.inferers import sliding_window_inference
 
 from vesuvius.model import UNet3D
+from vesuvius.utils import get_device
 
 
 class VesuviusPredictor:
-    def __init__(self, model_checkpoint_path: str):
+    def __init__(self, model_checkpoint_path: str, threshold: float = 0.5):
         """
         Initialize the VesuviusPredictor with a trained UNet3D model.
 
         Args:
             model_checkpoint_path (str): Path to the PyTorch Lightning checkpoint file.
         """
+        self.device = get_device()
         self.model = self._load_model_from_checkpoint(model_checkpoint_path)
-        self.model.eval()  # Set the model to evaluation mode
+        self.model.to(self.device)
+        self.model.eval()
+        self.threshold = threshold
 
     def _load_model_from_checkpoint(self, model_checkpoint_path: str) -> UNet3D:
         """
@@ -57,17 +62,29 @@ class VesuviusPredictor:
         model.load_state_dict(state)
         return model
 
-    def __call__(self, input_tensor: torch.Tensor) -> torch.Tensor:
+    def __call__(self, volume: np.ndarray) -> np.ndarray:
         """
-        Perform inference using the trained model on the input tensor.
+        Perform inference using the trained model on the input volume.
 
         Args:
-            input_tensor (torch.Tensor): Input tensor of shape (1, 1, D, H, W).
+            volume (np.ndarray): Raw input volume of shape (D, H, W), e.g. uint8.
 
         Returns:
-            torch.Tensor: The predicted output tensor.
+            np.ndarray: Binary surface mask of shape (D, H, W), uint8 (0 / 1).
         """
-        with torch.no_grad():
+        # First normalize the input volume and convert it to a torch tensor
+        # float(...) keeps the result float32; NumPy's float64 mean/std would upcast it to float64
+        mean, std = float(volume.mean()), float(volume.std())
+        input_tensor = (volume.astype(np.float32) - mean) / (std + 1e-8)
+        input_tensor = torch.from_numpy(input_tensor)[None, None].to(
+            self.device
+        )  # (1, 1, D, H, W)
+
+        use_bf16 = self.device.type == "cuda" and torch.cuda.is_bf16_supported()
+        with (
+            torch.inference_mode(),
+            torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=use_bf16),
+        ):
             # use sliding window inference for whole image prediction (batch size = 1, so no need to split into smaller batches)
             logits = sliding_window_inference(
                 inputs=input_tensor,
@@ -80,19 +97,25 @@ class VesuviusPredictor:
                 padding_mode="constant",
                 cval=0.0,  # pad value; 0 = mean after your z-score normalisation
             ).float()
-            output = torch.argmax(logits, dim=1)  # Get the predicted class labels
-
+            probs = torch.sigmoid(logits[0][0])
+            output = (probs > self.threshold).to(torch.uint8)
+            output = output.cpu().numpy()
         return output
 
 
 if __name__ == "__main__":
-    # Example usage
-    model_checkpoint_path = "../training/checkpoints/best-20261213-1409-epoch016-val_loss1.0777.ckpt"  # Update this path to your checkpoint file
+    model_checkpoint_path = (
+        Path(__file__).resolve().parents[1]
+        / "training/checkpoints/best-20261213-1409-epoch016-val_loss1.0777.ckpt"
+    )
     predictor = VesuviusPredictor(model_checkpoint_path)
 
-    # Create a dummy input tensor (1, 1, D, H, W)
-    dummy_input = torch.randn(1, 1, 320, 320, 320)  # Adjust dimensions as needed
+    # Dummy input volume (D, H, W), uint8 like the raw CT scans.
+    rng = np.random.default_rng(0)
+    dummy_volume = rng.integers(0, 256, size=(320, 320, 320), dtype=np.uint8)
 
     # Perform inference
-    prediction = predictor(dummy_input)
-    print("Prediction shape:", prediction.shape)
+    prediction = predictor(dummy_volume)
+    print("Prediction shape:", tuple(prediction.shape))  # (320, 320, 320)
+    print("Values:", np.unique(prediction).tolist())
+    print(f"Surface fraction: {prediction.mean():.2%}")
