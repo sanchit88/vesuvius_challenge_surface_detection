@@ -1,6 +1,9 @@
 # vesuvius_challenge_surface_detection
 
 
+### Data Visualizations
+Online 3D visualizer: https://paul-g2.github.io/ScrollSlabViewer/
+
 ### Installations
 Use the same Python version as your Mac env (3.11)
 * `conda create -n ml python=3.11 -y && conda activate ml`

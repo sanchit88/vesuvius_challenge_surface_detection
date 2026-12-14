@@ -1,6 +1,5 @@
 import argparse
 import os
-
 from datetime import datetime
 
 os.environ.setdefault(
@@ -133,7 +132,7 @@ def main():
     parser.add_argument(
         "--patience",
         type=int,
-        default=10,
+        default=35,
         help="Number of epochs to wait for improvement before early stopping.",
     )
     parser.add_argument(
@@ -163,7 +162,6 @@ def main():
     )
     args = parser.parse_args()
 
-    # TODO: make seed configurable via command line argument
     pl.seed_everything(42)
 
     # Create data loaders for training and validation
@@ -183,21 +181,21 @@ def main():
     # run start time, e.g. 20261213-1850 (no ":" so it's a safe filename)
     run_time = datetime.now().strftime("%Y%m%d-%H%M")
 
-    # keep only the single best model (lowest validation loss) on disk
+    # keep only the single best model (highest validation dice) on disk
     checkpoint = ModelCheckpoint(
         dirpath=args.ckpt_dir,
-        filename=f"best-{run_time}-epoch{{epoch:03d}}-val_loss{{val/loss:.4f}}",
-        monitor="val/loss",
+        filename=f"best-{run_time}-epoch{{epoch:03d}}-val_dice{{val/dice:.4f}}",
+        monitor="val/dice",
         auto_insert_metric_name=False,
-        mode="min",
+        mode="max",
         save_top_k=1,
         save_last=False,
     )
 
-    # stop when val/loss hasn't improved (by at least min_delta) for `patience` epochs in a row
+    # stop when val/dice hasn't improved for `patience` epochs in a row
     early_stopping = EarlyStopping(
-        monitor="val/loss",
-        mode="min",
+        monitor="val/dice",
+        mode="max",
         patience=args.patience,
         verbose=True,
     )

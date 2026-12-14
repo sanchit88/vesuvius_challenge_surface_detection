@@ -1,10 +1,20 @@
 import random
 from pathlib import Path
 
+import monai
 import numpy as np
 import torch
+from monai.transforms import (
+    Compose,
+    Rand3DElasticd,
+    RandAffined,
+    RandGaussianSmoothd,
+    RandSimulateLowResolutiond,
+)
 from torch.utils.data import Dataset
 from utils import load_volume
+
+monai.data.set_track_meta(False)  # return plain tensors (faster, no metadata)
 
 IGNORE_LABEL = 2
 
@@ -45,6 +55,42 @@ class VesuviusDataset(Dataset):
         self.pairs = [(images[k], masks[k]) for k in sorted(images)]
         if not self.pairs:
             raise RuntimeError(f"No TIFF pairs found in {self.image_dir}")
+
+        if self.augment:
+            self.monai_aug = Compose(
+                [
+                    # small rotations (±15° per axis) and scaling (0.85–1.15x), same for image and mask
+                    RandAffined(
+                        keys=["image", "mask"],
+                        prob=0.2,
+                        rotate_range=(np.deg2rad(15),) * 3,
+                        scale_range=(0.15,) * 3,
+                        mode=("bilinear", "nearest"),
+                        padding_mode=("border", "zeros"),
+                    ),
+                    # light elastic deformation
+                    Rand3DElasticd(
+                        keys=["image", "mask"],
+                        prob=0.1,
+                        sigma_range=(5, 8),
+                        magnitude_range=(50, 150),
+                        mode=("bilinear", "nearest"),
+                        padding_mode=("border", "zeros"),
+                    ),
+                    # Gaussian blur (image only)
+                    RandGaussianSmoothd(
+                        keys="image",
+                        prob=0.2,
+                        sigma_x=(0.5, 1.0),
+                        sigma_y=(0.5, 1.0),
+                        sigma_z=(0.5, 1.0),
+                    ),
+                    # simulated low resolution: downsample to 50–100% and back up (image only)
+                    RandSimulateLowResolutiond(
+                        keys="image", prob=0.10, zoom_range=(0.5, 1.0)
+                    ),
+                ]
+            )
 
     def __len__(self):
         return (
@@ -93,16 +139,31 @@ class VesuviusDataset(Dataset):
             mask_patch = np.array(mask_patch, dtype=np.uint8)
 
             if self.augment:
+                # one seed per sample from Python's `random`, which PyTorch seeds differently
+                # in every DataLoader worker; otherwise all workers repeat the same augmentations
+                self.monai_aug.set_random_state(seed=random.getrandbits(32))
+                # mask + 1: anything moved in from outside the patch becomes 0 -> set to ignore
+                data = self.monai_aug(
+                    {
+                        "image": image_patch[None].astype(np.float32),
+                        "mask": (mask_patch[None] + 1).astype(np.float32),
+                    }
+                )
+                image_patch = np.asarray(data["image"][0], dtype=np.float32)
+                m = np.asarray(data["mask"][0]).round().astype(np.int16) - 1
+                m[m < 0] = IGNORE_LABEL
+                mask_patch = m.astype(np.uint8)
+
                 for axis in range(3):
                     if random.random() < 0.5:
                         image_patch = np.flip(image_patch, axis=axis)
                         mask_patch = np.flip(mask_patch, axis=axis)
-                if random.random() < 0.3:  # brightness / contrast
+                if random.random() < 0.25:  # brightness / contrast
                     contrast = random.uniform(0.9, 1.1)
                     brightness = random.uniform(-0.1, 0.1)
                     image_patch = image_patch * contrast + brightness
 
-                if random.random() < 0.15:  # gaussian noise
+                if random.random() < 0.10:  # gaussian noise
                     noise_std = random.uniform(0.0, 0.1)
                     noise = np.random.normal(
                         0.0, noise_std, size=image_patch.shape

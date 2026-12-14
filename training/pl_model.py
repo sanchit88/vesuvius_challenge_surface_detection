@@ -97,15 +97,15 @@ class LitUNet3D(pl.LightningModule):
         optimizer = torch.optim.AdamW(
             self.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay
         )
-        # halve the LR when val/loss hasn't improved for 5 validation runs in a row
+        # Reduce the LR when val/dice hasn't improved for 15 validation runs in a row
         scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-            optimizer, mode="min", factor=0.5, patience=5, min_lr=1e-6
+            optimizer, mode="max", factor=0.25, patience=15, min_lr=1e-6
         )
         return {
             "optimizer": optimizer,
             "lr_scheduler": {
                 "scheduler": scheduler,
-                "monitor": "val/loss",  # metric the scheduler watches (logged in on_validation_epoch_end)
+                "monitor": "val/dice",  # metric the scheduler watches (logged in on_validation_epoch_end)
                 "interval": "epoch",
                 "frequency": 1,  # keep equal to check_val_every_n_epoch if you change that
             },
