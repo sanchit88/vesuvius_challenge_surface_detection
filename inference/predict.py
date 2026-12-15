@@ -31,7 +31,7 @@ class VesuviusPredictor:
         self.model.eval()
         self.threshold = threshold
 
-    def _load_model_from_checkpoint(self, model_checkpoint_path: str) -> UNet3D:
+    def _load_model_from_pl_checkpoint(self, model_checkpoint_path: str) -> UNet3D:
         """
         Load a UNet3D model from a PyTorch Lightning checkpoint.
 
@@ -58,6 +58,29 @@ class VesuviusPredictor:
             if k.startswith("model.")
         }
         model.load_state_dict(state)
+        return model
+
+    def _load_model_from_checkpoint(self, model_checkpoint_path: str) -> UNet3D:
+        """
+        Load a UNet3D model from a checkpoint (without PyTorch Lightning).
+
+        Args:
+            model_checkpoint_path (str): Path to the checkpoint file.
+
+        Returns:
+            UNet3D: The loaded UNet3D model.
+        """
+        ckpt = torch.load(model_checkpoint_path, map_location="cpu", weights_only=False)
+
+        self.patch_size = (192, 192, 192)
+        self.sw_batch_size = 1
+        self.sw_overlap = 0.5
+        model = UNet3D(
+            in_channels=1,
+            num_classes=1,
+            deep_supervision=True,
+        )
+        model.load_state_dict(ckpt)
         return model
 
     def __call__(self, volume: np.ndarray) -> np.ndarray:

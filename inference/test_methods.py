@@ -31,9 +31,10 @@ from predict import VesuviusPredictor  # inference/predict.py (same folder as th
 from vesuvius.utils import load_volume
 
 # ---- defaults (edit these for VS Code runs) --------------------------------------------
-DEFAULT_CHECKPOINT = (
-    REPO_ROOT / "training/checkpoints/best-20261214-0521-epoch053-val_dice0.3272.ckpt"
-)
+# DEFAULT_CHECKPOINT = (
+#     REPO_ROOT / "training/checkpoints/best-20261214-0521-epoch053-val_dice0.3272.ckpt"
+# )
+DEFAULT_CHECKPOINT = REPO_ROOT / "training/checkpoints/model.pth"
 DEFAULT_VAL_DIR = Path(
     "/Users/sanchit/Documents/Projects/datasets/vesuvius-challenge-surface-detection/"
     "model_training_data/val_for_submission"
