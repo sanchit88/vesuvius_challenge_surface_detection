@@ -87,7 +87,7 @@ class VesuviusDataset(Dataset):
                     ),
                     # simulated low resolution: downsample to 50–100% and back up (image only)
                     RandSimulateLowResolutiond(
-                        keys="image", prob=0.10, zoom_range=(0.5, 1.0)
+                        keys="image", prob=0.20, zoom_range=(0.5, 1.0)
                     ),
                 ]
             )
