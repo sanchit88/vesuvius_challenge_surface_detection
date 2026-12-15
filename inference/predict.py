@@ -1,8 +1,6 @@
 import os
 
-# On Apple Silicon, run any op that MPS doesn't support yet on the CPU instead of crashing.
-# This must be set before torch is imported, so import model.py before torch in your scripts
-# (or export PYTORCH_ENABLE_MPS_FALLBACK=1 in your shell).
+# only for Mac M1/M2 (Apple Silicon) GPUs; must be set before importing torch
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 import sys
@@ -72,6 +70,11 @@ class VesuviusPredictor:
         Returns:
             np.ndarray: Binary surface mask of shape (D, H, W), uint8 (0 / 1).
         """
+        probs = self.predict_proba(volume)
+        output = probs > self.threshold
+        return output
+
+    def predict_proba(self, volume: np.ndarray) -> np.ndarray:
         # First normalize the input volume and convert it to a torch tensor
         # float(...) keeps the result float32; NumPy's float64 mean/std would upcast it to float64
         mean, std = float(volume.mean()), float(volume.std())
@@ -98,9 +101,7 @@ class VesuviusPredictor:
                 cval=0.0,  # pad value; 0 = mean after your z-score normalisation
             ).float()
             probs = torch.sigmoid(logits[0][0])
-            output = (probs > self.threshold).to(torch.uint8)
-            output = output.cpu().numpy()
-        return output
+        return probs.cpu().numpy()  # float32 (D, H, W), values 0..1
 
 
 if __name__ == "__main__":
