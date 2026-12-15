@@ -30,15 +30,23 @@ class DiceLoss(nn.Module):
 class DiceBCELoss(nn.Module):
     """Binary cross-entropy + soft Dice, unlabeled voxels excluded from both."""
 
-    def __init__(self, bce_weight=1.0, dice_weight=1.0):
+    def __init__(self, bce_weight=1.0, dice_weight=1.0, label_smoothing=0.05):
         super().__init__()
         self.dice = DiceLoss()
         self.bce_weight = bce_weight
         self.dice_weight = dice_weight
+        self.label_smoothing = label_smoothing
 
     def forward(self, logits, label):
         target, valid = split_label(label)
-        bce = F.binary_cross_entropy_with_logits(logits, target, reduction="none")
+        bce_target = target
+        if self.training and self.label_smoothing > 0:
+            # 1 -> 1 - eps/2, 0 -> eps/2 (BCE only; Dice keeps hard targets)
+            bce_target = (
+                target * (1 - self.label_smoothing) + 0.5 * self.label_smoothing
+            )
+
+        bce = F.binary_cross_entropy_with_logits(logits, bce_target, reduction="none")
         bce = (bce * valid).sum() / valid.sum().clamp(min=1)
         return self.bce_weight * bce + self.dice_weight * self.dice(logits, label)
 

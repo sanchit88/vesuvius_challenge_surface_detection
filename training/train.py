@@ -113,7 +113,7 @@ def main():
     parser.add_argument(
         "--weight_decay",
         type=float,
-        default=1e-5,
+        default=3e-2,
         help="Weight decay for the optimizer.",
     )
     parser.add_argument(
@@ -243,7 +243,7 @@ def main():
     if early_stopping.stopped_epoch > 0:
         print(f"early stopping at epoch {early_stopping.stopped_epoch}")
     print(
-        f"best checkpoint: {checkpoint.best_model_path} (val/loss {checkpoint.best_model_score:.4f})"
+        f"best checkpoint: {checkpoint.best_model_path} (val/dice {checkpoint.best_model_score:.4f})"
     )
     print("Run finished.")
 

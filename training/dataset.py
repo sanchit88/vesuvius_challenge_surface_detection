@@ -158,8 +158,8 @@ class VesuviusDataset(Dataset):
                     if random.random() < 0.5:
                         image_patch = np.flip(image_patch, axis=axis)
                         mask_patch = np.flip(mask_patch, axis=axis)
-                if random.random() < 0.25:  # brightness / contrast
-                    contrast = random.uniform(0.9, 1.1)
+                if random.random() < 0.3:  # brightness / contrast
+                    contrast = random.uniform(0.7, 1.5)
                     brightness = random.uniform(-0.1, 0.1)
                     image_patch = image_patch * contrast + brightness
 
