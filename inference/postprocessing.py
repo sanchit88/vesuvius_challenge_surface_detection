@@ -38,17 +38,17 @@ def postprocess(
     mask = apply_hysteresis_threshold(probs, t_low, t_high)
 
     # Morphological (anisotropic) closing: dilate then erode with a box larger along z.
-    # It fills the small gaps between sheets, but can also merge nearby sheets if the radius is too large.
+    # Close gaps within a sheet but can also merge nearby sheets if the radius is too large.
     if any(close_radius_zyx):
         rz, ry, rx = close_radius_zyx
-        ellipsoid = np.ones((2 * rz + 1, 2 * ry + 1, 2 * rx + 1), dtype=bool)
+        structure_element = np.ones((2 * rz + 1, 2 * ry + 1, 2 * rx + 1), dtype=bool)
         # pad so closing doesn't erode away structures touching the volume edge
         pad = max(close_radius_zyx)
-        mask = ndi.binary_closing(np.pad(mask, pad), structure=ellipsoid)[
+        mask = ndi.binary_closing(np.pad(mask, pad), structure=structure_element)[
             pad:-pad, pad:-pad, pad:-pad
         ]
 
-    # Removal small fragments below then threshold
+    # Removal small fragments below the threshold
     mask = remove_small_components(mask, min_size)
 
     # Lastly and optionally fill fully enclosed cavities

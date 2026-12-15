@@ -71,7 +71,7 @@ class VesuviusPredictor:
             np.ndarray: Binary surface mask of shape (D, H, W), uint8 (0 / 1).
         """
         probs = self.predict_proba(volume)
-        output = probs > self.threshold
+        output = (probs > self.threshold).astype(np.uint8)
         return output
 
     def predict_proba(self, volume: np.ndarray) -> np.ndarray:

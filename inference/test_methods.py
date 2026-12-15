@@ -1,6 +1,6 @@
 # testing for some validation samples and visualize the results
 """
-Run the trained model on one validation volume and save the outputs.
+Run the trained model on a list of validation volumes and save the outputs.
 
 For the chosen volume (by name, or random) this script:
   1. predicts the surface mask with VesuviusPredictor (inference/predict.py)
@@ -45,6 +45,7 @@ DEFAULT_OUT_DIR = (
     )
     / out_dirname
 )
+THRESHOLD = 0.5
 # -----------------------------------------------------------------------------------------
 
 SURFACE, IGNORE = 1, 2
@@ -54,17 +55,12 @@ def main():
     parser = argparse.ArgumentParser(
         description="Predict and evaluate one validation volume."
     )
-    parser.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
     parser.add_argument(
         "--val_dir",
         type=Path,
         default=DEFAULT_VAL_DIR,
         help="Folder with images/ and masks/.",
     )
-    parser.add_argument(
-        "--seed", type=int, default=None, help="Seed for the random pick."
-    )
-    parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--out_dir", type=Path, default=DEFAULT_OUT_DIR)
     args = parser.parse_args()
 
@@ -78,6 +74,9 @@ def main():
         )
     print(f"Found {len(names)} volumes in {image_dir} and {mask_dir}.")
 
+    # Load the model
+    predictor = VesuviusPredictor(DEFAULT_CHECKPOINT, threshold=THRESHOLD)
+
     results = {"without_post": [], "with_post": []}
     for name in names:
         print(f"Iterating over volume: {name} ...")
@@ -89,12 +88,11 @@ def main():
             )
 
         # Perform inference
-        predictor = VesuviusPredictor(args.checkpoint, threshold=args.threshold)
         probs = predictor.predict_proba(image)
 
         # Check the results with and without postprocessing
         preds = {
-            "without_post": (probs > args.threshold).astype(np.uint8),
+            "without_post": (probs > THRESHOLD).astype(np.uint8),
             "with_post": postprocess(probs),
         }
 
@@ -102,7 +100,7 @@ def main():
             metrics_result = combined_score(pred, mask)
             results[kind].append(metrics_result)
             print(
-                f"  {kind:4s} | Dice {metrics_result['dice']:.4f} | Combined {metrics_result['combined']:.4f} | "
+                f"  {kind:12s} | Dice {metrics_result['dice']:.4f} | Combined {metrics_result['combined']:.4f} | "
                 f"Topo {metrics_result['topo_score_proxy']:.4f} | SurfaceDice {metrics_result['surface_dice']:.4f} | "
                 f"VOI {metrics_result['voi_score']:.4f}"
             )
@@ -110,7 +108,7 @@ def main():
     print("Overall mean results:")
     for kind, ms in results.items():
         print(
-            f"{kind:4s} mean: Dice {np.mean([m['dice'] for m in ms]):.4f} | "
+            f"{kind:12s} mean: Dice {np.mean([m['dice'] for m in ms]):.4f} | "
             f"Combined {np.mean([m['combined'] for m in ms]):.4f}"
         )
 
