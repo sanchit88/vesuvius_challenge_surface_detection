@@ -12,7 +12,8 @@ from monai.transforms import (
     RandSimulateLowResolutiond,
 )
 from torch.utils.data import Dataset
-from utils import load_volume
+
+from .utils import load_volume
 
 monai.data.set_track_meta(False)  # return plain tensors (faster, no metadata)
 

@@ -1,8 +1,9 @@
 import pytorch_lightning as pl
 import torch
-from losses import DeepSupervisionLoss, DiceBCELoss, dice_stats
-from model import UNet3D
 from monai.inferers import sliding_window_inference
+
+from vesuvius.losses import DeepSupervisionLoss, DiceBCELoss, dice_stats
+from vesuvius.model import UNet3D
 
 
 class LitUNet3D(pl.LightningModule):
