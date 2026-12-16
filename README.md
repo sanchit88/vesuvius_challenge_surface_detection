@@ -40,6 +40,6 @@ Use the same Python version as your Mac env (3.11)
   --project_name vesuvius-challenge-surface-detection \
   --patch_size 192 192 192 --batch_size 7 \
   --samples_per_volume 8 --max_epochs 400 --patience 35 \
-  --sw_batch_size 4 --sw_overlap 0.5 \
+  --sw_batch_size 6 --sw_overlap 0.5 \
   --num_workers 12 \
   --ckpt_dir ./checkpoints 
