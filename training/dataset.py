@@ -63,8 +63,8 @@ class VesuviusDataset(Dataset):
                     RandAffined(
                         keys=["image", "mask"],
                         prob=0.2,
-                        rotate_range=(np.deg2rad(15),) * 3,
-                        scale_range=(0.15,) * 3,
+                        rotate_range=(np.deg2rad(25),) * 3,
+                        scale_range=(0.25,) * 3,
                         mode=("bilinear", "nearest"),
                         padding_mode=("border", "zeros"),
                     ),
@@ -160,7 +160,7 @@ class VesuviusDataset(Dataset):
                         mask_patch = np.flip(mask_patch, axis=axis)
                 if random.random() < 0.3:  # brightness / contrast
                     contrast = random.uniform(0.7, 1.5)
-                    brightness = random.uniform(-0.1, 0.1)
+                    brightness = random.uniform(-0.2, 0.2)
                     image_patch = image_patch * contrast + brightness
 
                 if random.random() < 0.10:  # gaussian noise
