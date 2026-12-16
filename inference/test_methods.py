@@ -47,6 +47,7 @@ DEFAULT_OUT_DIR = (
     / out_dirname
 )
 THRESHOLD = 0.5
+ENABLE_TTA = True
 # -----------------------------------------------------------------------------------------
 
 SURFACE, IGNORE = 1, 2
@@ -76,7 +77,7 @@ def main():
     print(f"Found {len(names)} volumes in {image_dir} and {mask_dir}.")
 
     # Load the model
-    predictor = VesuviusPredictor(DEFAULT_CHECKPOINT, threshold=THRESHOLD)
+    predictor = VesuviusPredictor(DEFAULT_CHECKPOINT, threshold=THRESHOLD, tta=ENABLE_TTA)
 
     results = {"without_post": [], "with_post": []}
     for name in names:
