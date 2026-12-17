@@ -48,4 +48,7 @@ First model training check without logging in WandB, just to see if model traini
 
 
 ### Kaggle Submissions:
-* A separate inference directory is created called kaggle_submission inside of this repository.
+* A separate inference directory is created called **kaggle_submission** inside of this repository.
+* There are three new solutions apart from just inferencing with a model - postprocessing, tta and ensembling.
+* Each of them are configurable but postprocessing is generally always enabled. 
+* For TTA and ensembling, two separate jupyterbooks are added for the sake of simplicity.
