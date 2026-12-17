@@ -5,18 +5,16 @@
 Online 3D visualizer: https://paul-g2.github.io/ScrollSlabViewer/
 
 ### Installations
-Use the same Python version as your Mac env (3.11)
+Create conda environment and install the required libraries:
 * `conda create -n ml python=3.11 -y && conda activate ml`
 * `pip install -r requirements.txt`
 * `python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"`
 
 
 ### For Sanity Check:
-
+First model training check without logging in WandB, just to see if model training works without any issue.
 * `cd /root/project/vesuvius_challenge_surface_detection/training`
-
 * `DATA=/root/project/datasets/vesuvius-challenge-surface-detection/model_training_data`
-
 * `WANDB_MODE=offline python train.py \
   --train_images $DATA/train/images --train_masks $DATA/train/masks \
   --val_images   $DATA/val/images   --val_masks   $DATA/val/masks \
@@ -27,14 +25,17 @@ Use the same Python version as your Mac env (3.11)
   --ckpt_dir ./sanity_ckpts`
 
 
-### Actual Model Training:
+### Model Training:
 * Install **tmux** first: `sudo apt-get update && sudo apt-get install -y tmux`
   * `tmux new -s train`
   * `conda activate ml`
-* `cd ~/project/vesuvius_challenge_surface_detection/training`
-* `export WANDB_API_KEY=your-key-here`
-* `DATA=/root/project/datasets/vesuvius-challenge-surface-detection/model_training_data`
-* `python train.py \
+  * To detach from terminal - ctrl + B, then D
+  * To attach it back (after detach) - `tmux attach -t train`
+  * To kill a session: `tmux kill-session -t session_name`
+* All the training code lives here: `cd ~/project/vesuvius_challenge_surface_detection/training`
+* Export your wandb key. It is required for training progress loggings: `export WANDB_API_KEY=your-key-here`
+* Export your training data path: `DATA=/root/project/datasets/vesuvius-challenge-surface-detection/model_training_data`
+* Run the training: `python train.py \
   --train_images $DATA/train/images --train_masks $DATA/train/masks \
   --val_images   $DATA/val/images   --val_masks   $DATA/val/masks \
   --project_name vesuvius-challenge-surface-detection \
@@ -43,7 +44,8 @@ Use the same Python version as your Mac env (3.11)
   --sw_batch_size 6 --sw_overlap 0.5 \
   --num_workers 12 \
   --ckpt_dir ./checkpoints` 
+* After the training, remove Pytorch-Lightning and save only state_dict: `python convert_ckpt.py path/to/best.ckpt path/to/model.pth --prefix model.`
 
 
 ### Kaggle Submissions:
-* A separate inference directory is created called kaggle_submission.
+* A separate inference directory is created called kaggle_submission inside of this repository.

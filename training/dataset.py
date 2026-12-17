@@ -14,7 +14,7 @@ from monai.transforms import (
 from torch.utils.data import Dataset
 from utils import load_volume
 
-monai.data.set_track_meta(False)  # return plain tensors (faster, no metadata)
+monai.data.set_track_meta(False)
 
 IGNORE_LABEL = 2
 
