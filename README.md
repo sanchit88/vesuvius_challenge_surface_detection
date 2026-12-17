@@ -52,3 +52,17 @@ First model training check without logging in WandB, just to see if model traini
 * There are three new solutions apart from just inferencing with a model - postprocessing, tta and ensembling.
 * Each of them are configurable but postprocessing is generally always enabled. 
 * For TTA and ensembling, two separate jupyterbooks are added for the sake of simplicity.
+
+
+### Use of AI Tools:
+* **ChatGPT** Understanding the competition: the task, the metric, and the 3D/volumetric concepts in the domain.
+* **Claude**
+  * **Data analysis:** helped exploring the training data, plotting intensity distributions and scroll histogram, designing the train/validation split.
+  * **Training pipeline:** I wrote the PyTorch Lightning pipeline. Claude was used to cross-check the code and help with debugging.
+  * **Architecture ideas:** compared 3D U-Net with nnU-Net. Claude suggested adding nnU-Net design changes to my 3D U-Net.
+  * **Losses:** I chose Dice + BCE myself. Claude suggested adding deep supervision losses.
+  * **Inference:** Claude mostly wrote the test-time augmentation (TTA) and model ensembling code.
+  * **Kaggle workflow:** help with submission/deployment on Kaggle and with competition rules and logistics.
+  * **Canva AI (Cora)** Presentation: slide deck design and plots for the slides.
+
+* All final design decisions, experiments and validation were done by me.
