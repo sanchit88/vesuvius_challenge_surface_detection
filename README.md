@@ -17,14 +17,14 @@ Use the same Python version as your Mac env (3.11)
 
 * `DATA=/root/project/datasets/vesuvius-challenge-surface-detection/model_training_data`
 
-* WANDB_MODE=offline python train.py \
+* `WANDB_MODE=offline python train.py \
   --train_images $DATA/train/images --train_masks $DATA/train/masks \
   --val_images   $DATA/val/images   --val_masks   $DATA/val/masks \
   --patch_size 64 64 64 --batch_size 2 \
   --samples_per_volume 2 --max_epochs 4 \
   --sw_batch_size 8 --sw_overlap 0.5 \
   --num_workers 12 \
-  --ckpt_dir ./sanity_ckpts
+  --ckpt_dir ./sanity_ckpts`
 
 
 ### Actual Model Training:
@@ -34,7 +34,7 @@ Use the same Python version as your Mac env (3.11)
 * `cd ~/project/vesuvius_challenge_surface_detection/training`
 * `export WANDB_API_KEY=your-key-here`
 * `DATA=/root/project/datasets/vesuvius-challenge-surface-detection/model_training_data`
-* python train.py \
+* `python train.py \
   --train_images $DATA/train/images --train_masks $DATA/train/masks \
   --val_images   $DATA/val/images   --val_masks   $DATA/val/masks \
   --project_name vesuvius-challenge-surface-detection \
@@ -42,4 +42,8 @@ Use the same Python version as your Mac env (3.11)
   --samples_per_volume 8 --max_epochs 400 --patience 35 \
   --sw_batch_size 6 --sw_overlap 0.5 \
   --num_workers 12 \
-  --ckpt_dir ./checkpoints 
+  --ckpt_dir ./checkpoints` 
+
+
+### Kaggle Submissions:
+* A separate inference directory is created called kaggle_submission.
