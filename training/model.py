@@ -47,7 +47,7 @@ class UNet3D(nn.Module):
         super().__init__()
         self.deep_supervision = deep_supervision
 
-        # Encoder                                          # resolution
+        # Encoder                                         
         self.enc1 = ConvBlock(in_channels, 32)  # 1
         self.enc2 = ConvBlock(32, 64, stride=2)  # 1/2
         self.enc3 = ConvBlock(64, 128, stride=2)  # 1/4
